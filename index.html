@@ -2,182 +2,168 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sevimli Canavar Arkadaşlarım</title>
 
 <style>
-body {
-    margin: 0;
-    font-family: Arial;
-    overflow: hidden;
-    background: #87CEEB;
+body{
+    margin:0;
+    overflow:hidden;
 }
 
-#start {
-    text-align: center;
-    padding-top: 100px;
-}
-
-#game {
-    display: none;
-}
-
-/* WORLD */
-#world {
-    width: 100%;
-    height: 100vh;
-    position: relative;
-}
-
-/* FLOOR */
-.floor {
-    width: 100%;
-    height: 100vh;
-    position: absolute;
-    top: 0;
-    left: 0;
-    transition: opacity 0.5s;
-}
-
-#floor0 { background: linear-gradient(#d9c9b6, #cdb79e); }
-#floor1 { background: linear-gradient(#cfe8ff, #7fb3ff); opacity: 0; pointer-events:none; }
-
-/* STARS (mini game target) */
-.star {
-    width: 40px;
-    height: 40px;
-    background: yellow;
-    border-radius: 50%;
-    position: absolute;
-    display: none;
-    cursor: pointer;
-    box-shadow: 0 0 20px yellow;
-}
-
-/* BUTTON */
-#minigameBtn {
-    position: absolute;
-    bottom: 150px;
-    right: 30px;
-    padding: 10px;
-    background: white;
-    border: none;
-    cursor: pointer;
-}
-
-/* INVENTORY */
-#inventory {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    background: rgba(255,255,255,0.7);
-    padding: 10px;
-    border-radius: 10px;
-}
-
-/* MESSAGE */
-#message {
-    position: absolute;
-    bottom: 80px;
-    width: 100%;
-    text-align: center;
+#loading{
+    position:absolute;
+    top:20px;
+    left:20px;
+    background:white;
+    padding:10px;
+    border-radius:10px;
+    z-index:100;
 }
 </style>
 </head>
-
 <body>
 
-<div id="start">
-    <h1>Sevimli Canavar Arkadaşlarım</h1>
-    <input id="nameInput" placeholder="Adını yaz">
-    <button onclick="startGame()">Başla</button>
+<div id="loading">
+🏡 Sevimli Canavar Arkadaşlarım<br>
+Parmağınla sürükleyerek etrafa bak.
 </div>
 
-<div id="game">
+<script type="module">
 
-<div id="inventory">
-💰 Para: <span id="money">0</span>
-</div>
+import * as THREE from "https://unpkg.com/three@0.166.1/build/three.module.js";
 
-<div id="world">
+const scene = new THREE.Scene();
 
-    <div class="floor" id="floor0">
-        <h3 style="padding:20px;">Alt Kat</h3>
-        <button id="minigameBtn" onclick="startMiniGame()">Mini Oyun Oyna</button>
-    </div>
+scene.background = new THREE.Color(0x87ceeb);
 
-    <div class="floor" id="floor1">
-        <h3 style="padding:20px;">Üst Kat</h3>
-    </div>
+const camera = new THREE.PerspectiveCamera(
+75,
+window.innerWidth/window.innerHeight,
+0.1,
+1000
+);
 
-</div>
+camera.position.set(0,1.6,5);
 
-<div id="message">Mini oyun oyna ve para kazan!</div>
+const renderer = new THREE.WebGLRenderer({
+antialias:true
+});
 
-<!-- STAR -->
-<div class="star" id="star" onclick="hitStar()"></div>
+renderer.setSize(
+window.innerWidth,
+window.innerHeight
+);
 
-</div>
+document.body.appendChild(renderer.domElement);
 
-<script>
+const light = new THREE.HemisphereLight(
+0xffffff,
+0x666666,
+2
+);
 
-let money = 0;
-let score = 0;
-let gameActive = false;
-let timer;
-let star = document.getElementById("star");
+scene.add(light);
 
-function startGame(){
-    document.getElementById("start").style.display="none";
-    document.getElementById("game").style.display="block";
+const floor = new THREE.Mesh(
+new THREE.PlaneGeometry(20,20),
+new THREE.MeshStandardMaterial({
+color:0xcdb79e
+})
+);
+
+floor.rotation.x = -Math.PI/2;
+
+scene.add(floor);
+
+function wall(x,z,rx=0){
+
+const mesh = new THREE.Mesh(
+new THREE.BoxGeometry(10,3,0.3),
+new THREE.MeshStandardMaterial({
+color:0xffffff
+})
+);
+
+mesh.position.set(x,1.5,z);
+
+mesh.rotation.y = rx;
+
+scene.add(mesh);
+
 }
 
-/* MINI GAME */
-function startMiniGame(){
-    money = money;
-    score = 0;
-    gameActive = true;
+wall(0,-5);
+wall(-5,0,Math.PI/2);
+wall(5,0,Math.PI/2);
 
-    document.getElementById("message").innerText =
-        "Işıkları yakala!";
+const cat = new THREE.Mesh(
+new THREE.SphereGeometry(0.4,32,32),
+new THREE.MeshStandardMaterial({
+color:0xffff66,
+emissive:0xffff66,
+emissiveIntensity:1
+})
+);
 
-    moveStar();
+cat.position.set(0,0.5,-2);
 
-    timer = setTimeout(endGame, 10000); // 10 saniye
+scene.add(cat);
+
+let yaw = 0;
+let dragging = false;
+let lastX = 0;
+
+window.addEventListener("pointerdown",(e)=>{
+dragging=true;
+lastX=e.clientX;
+});
+
+window.addEventListener("pointerup",()=>{
+dragging=false;
+});
+
+window.addEventListener("pointermove",(e)=>{
+
+if(!dragging) return;
+
+const dx = e.clientX-lastX;
+
+yaw -= dx*0.005;
+
+camera.rotation.y = yaw;
+
+lastX=e.clientX;
+
+});
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+cat.rotation.y += 0.01;
+
+renderer.render(scene,camera);
+
 }
 
-function moveStar(){
-    if(!gameActive) return;
+animate();
 
-    let x = Math.random() * (window.innerWidth - 50);
-    let y = Math.random() * (window.innerHeight - 150);
+window.addEventListener("resize",()=>{
 
-    star.style.left = x + "px";
-    star.style.top = y + "px";
-    star.style.display = "block";
+camera.aspect=
+window.innerWidth/window.innerHeight;
 
-    setTimeout(moveStar, 800);
-}
+camera.updateProjectionMatrix();
 
-function hitStar(){
-    if(!gameActive) return;
+renderer.setSize(
+window.innerWidth,
+window.innerHeight
+);
 
-    score++;
-}
-
-function endGame(){
-    gameActive = false;
-    star.style.display = "none";
-
-    let earned = score * 2;
-    money += earned;
-
-    document.getElementById("money").innerText = money;
-
-    document.getElementById("message").innerText =
-        "Oyun bitti! Kazandığın para: " + earned;
-}
+});
 
 </script>
 
 </body>
-  </html>
+</html>
