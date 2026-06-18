@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Sevimli Canavar Arkadaşlarım</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    overflow: hidden;
+    background: #87CEEB;
+}
+
+#start {
+    text-align: center;
+    padding-top: 100px;
+}
+
+#game {
+    display: none;
+}
+
+/* WORLD */
+#world {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+}
+
+/* FLOOR */
+.floor {
+    width: 100%;
+    height: 100vh;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transition: opacity 0.5s;
+}
+
+#floor0 { background: linear-gradient(#d9c9b6, #cdb79e); }
+#floor1 { background: linear-gradient(#cfe8ff, #7fb3ff); opacity: 0; pointer-events:none; }
+
+/* STARS (mini game target) */
+.star {
+    width: 40px;
+    height: 40px;
+    background: yellow;
+    border-radius: 50%;
+    position: absolute;
+    display: none;
+    cursor: pointer;
+    box-shadow: 0 0 20px yellow;
+}
+
+/* BUTTON */
+#minigameBtn {
+    position: absolute;
+    bottom: 150px;
+    right: 30px;
+    padding: 10px;
+    background: white;
+    border: none;
+    cursor: pointer;
+}
+
+/* INVENTORY */
+#inventory {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(255,255,255,0.7);
+    padding: 10px;
+    border-radius: 10px;
+}
+
+/* MESSAGE */
+#message {
+    position: absolute;
+    bottom: 80px;
+    width: 100%;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div id="start">
+    <h1>Sevimli Canavar Arkadaşlarım</h1>
+    <input id="nameInput" placeholder="Adını yaz">
+    <button onclick="startGame()">Başla</button>
+</div>
+
+<div id="game">
+
+<div id="inventory">
+💰 Para: <span id="money">0</span>
+</div>
+
+<div id="world">
+
+    <div class="floor" id="floor0">
+        <h3 style="padding:20px;">Alt Kat</h3>
+        <button id="minigameBtn" onclick="startMiniGame()">Mini Oyun Oyna</button>
+    </div>
+
+    <div class="floor" id="floor1">
+        <h3 style="padding:20px;">Üst Kat</h3>
+    </div>
+
+</div>
+
+<div id="message">Mini oyun oyna ve para kazan!</div>
+
+<!-- STAR -->
+<div class="star" id="star" onclick="hitStar()"></div>
+
+</div>
+
+<script>
+
+let money = 0;
+let score = 0;
+let gameActive = false;
+let timer;
+let star = document.getElementById("star");
+
+function startGame(){
+    document.getElementById("start").style.display="none";
+    document.getElementById("game").style.display="block";
+}
+
+/* MINI GAME */
+function startMiniGame(){
+    money = money;
+    score = 0;
+    gameActive = true;
+
+    document.getElementById("message").innerText =
+        "Işıkları yakala!";
+
+    moveStar();
+
+    timer = setTimeout(endGame, 10000); // 10 saniye
+}
+
+function moveStar(){
+    if(!gameActive) return;
+
+    let x = Math.random() * (window.innerWidth - 50);
+    let y = Math.random() * (window.innerHeight - 150);
+
+    star.style.left = x + "px";
+    star.style.top = y + "px";
+    star.style.display = "block";
+
+    setTimeout(moveStar, 800);
+}
+
+function hitStar(){
+    if(!gameActive) return;
+
+    score++;
+}
+
+function endGame(){
+    gameActive = false;
+    star.style.display = "none";
+
+    let earned = score * 2;
+    money += earned;
+
+    document.getElementById("money").innerText = money;
+
+    document.getElementById("message").innerText =
+        "Oyun bitti! Kazandığın para: " + earned;
+}
+
+</script>
+
+</body>
+  </html>
